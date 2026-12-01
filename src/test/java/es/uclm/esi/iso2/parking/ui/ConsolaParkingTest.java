@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.Scanner;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -165,6 +166,41 @@ class ConsolaParkingTest {
             assertEquals(ERROR_FORMATO, errores().trim());
             assertTrue(!salida().contains("Introduzca fecha y hora de salida"),
                     "No debería pedir la salida tras un error en la entrada");
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Conjetura de errores: defectos detectados (apdo. 4 y 10.2)
+    // ------------------------------------------------------------------
+    // DEFECTO DETECTADO: DateTimeFormatter.ofPattern usa ResolverStyle.SMART, que
+    // acepta fechas inexistentes y las ajusta en silencio (31/02 -> 28/02,
+    // 24:00 -> 00:00 del día siguiente). Lo esperado es rechazarlas con el mensaje
+    // de formato inválido. Los casos UI-EU-05 y UI-EU-09 comprueban el
+    // comportamiento actual; estos dos tests, el esperado. Se dejan deshabilitados
+    // para no modificar src/main en la rama hotfix. Arreglo comprobado: usar el patrón
+    // "dd/MM/uuuu HH:mm" con .withResolverStyle(ResolverStyle.STRICT). Al aplicarlo hay
+    // que quitar @Disabled aquí y cambiar el resultado esperado de UI-EU-05 y UI-EU-09
+    // (pasan a dar el error de formato).
+    @Nested
+    @DisplayName("Conjetura de errores: defectos detectados")
+    class Defectos {
+
+        @Test
+        @Disabled("Defecto: la consola acepta el 31/02/2026 y lo ajusta al 28/02 (ver informe de la wiki)")
+        @DisplayName("UE5 \"31/02/2026 10:00\" debería rechazarse como fecha inválida")
+        void diaInexistente_deberiaRechazarse() {
+            ejecutar("31/02/2026 10:00", "10/05/2026 12:00");
+            assertEquals(ERROR_FORMATO, errores().trim());
+            assertTrue(!salida().contains("importe"), salida());
+        }
+
+        @Test
+        @Disabled("Defecto: la consola acepta la hora 24:00 como las 00:00 del día siguiente (ver informe de la wiki)")
+        @DisplayName("US5 \"10/05/2026 24:00\" debería rechazarse como hora inválida")
+        void hora24_deberiaRechazarse() {
+            ejecutar("10/05/2026 10:00", "10/05/2026 24:00");
+            assertEquals(ERROR_FORMATO, errores().trim());
+            assertTrue(!salida().contains("importe"), salida());
         }
     }
 
